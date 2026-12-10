@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FSG-BigBand Stücke bewerten</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230D0D0D'/%3E%3Ctext x='32' y='42' font-size='26' font-weight='900' text-anchor='middle' fill='%23D99E30' font-family='Arial'%3EFSG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <b class="brand">FSG-BigBand</b>
+  <span class="sub">Stücke bewerten</span>
+  <span class="spacer"></span>
+  <span id="who" class="who" hidden></span>
+  <button id="btn-logout" class="btn small" type="button" hidden>Abmelden</button>
+</header>
+
+<main>
+  <section id="auth" hidden>
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-login" aria-selected="true" type="button">Anmelden</button>
+        <button class="tab" role="tab" id="tab-reg" aria-selected="false" type="button">Neu registrieren</button>
+      </div>
+
+      <form id="login-form" autocomplete="on">
+        <label for="l-name">Nutzername</label>
+        <input id="l-name" autocomplete="username" required maxlength="20">
+        <label for="l-pw">Passwort</label>
+        <input id="l-pw" type="password" autocomplete="current-password" required>
+        <div id="l-claim" hidden>
+          <p class="hint">Dein Konto wurde ins neue System übernommen. Bitte bestätige es einmal. Gib oben dein (neues oder altes) Passwort ein, es gilt dann ab jetzt.</p>
+          <label for="l-ccode">Bandcode</label>
+          <input id="l-ccode" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" autocomplete="off">
+          <label for="l-cpart">Deine Stimme</label>
+          <select id="l-cpart"></select>
+          <label for="l-cabi">Abi-Jahr</label>
+          <input id="l-cabi" inputmode="numeric" maxlength="4" autocomplete="off">
+        </div>
+        <p id="l-err" class="error" role="alert" hidden></p>
+        <button class="btn primary" type="submit">Anmelden</button>
+      </form>
+
+      <form id="reg-form" autocomplete="on" hidden>
+        <p class="hint">Mit dem Bandcode, den du von deinem Bandleiter bekommen hast, legst du dein Konto an. Du kannst danach alle Stücke anhören und mit 1 bis 10 bewerten.</p>
+        <label for="r-code">Bandcode (4 Ziffern)</label>
+        <input id="r-code" required maxlength="4" minlength="4" pattern="[0-9]{4}" inputmode="numeric" autocomplete="off">
+        <label for="r-name">Nutzername</label>
+        <input id="r-name" required minlength="3" maxlength="20" autocomplete="username">
+        <p class="small-hint">3 bis 20 Zeichen, ohne Leerzeichen, z. B. „anna.k“. Du brauchst ihn zum Anmelden, merk ihn dir.</p>
+        <label for="r-part">Deine Stimme</label>
+        <select id="r-part" required></select>
+        <label for="r-abi">Abi-Jahrgang</label>
+        <input id="r-abi" type="number" inputmode="numeric" min="2000" max="2099" step="1" placeholder="z. B. 2028" required autocomplete="off">
+        <label for="r-pw">Passwort (mindestens 8 Zeichen)</label>
+        <input id="r-pw" type="password" minlength="8" maxlength="100" autocomplete="new-password" required>
+        <details class="privacy">
+          <summary>Was wird gespeichert? (Datenschutz)</summary>
+          <p>Gespeichert werden dein Nutzername, deine Stimme, dein Abi-Jahr, ein verschlüsselter Passwort-Wert und deine Bewertungen. Der Bandleiter sieht die Bewertungen mit diesen Angaben, um das Repertoire zu planen. Die Daten liegen verschlüsselt in einem nicht öffentlichen Speicher. Nach dem 1. August deines Abi-Jahres kannst du weiter bewerten, der Bandleiter kann deine Bewertungen aber aus der Auswertung herausrechnen. Du kannst dein Konto jederzeit selbst löschen (ganz unten nach der Anmeldung) oder vom Bandleiter löschen lassen.</p>
+        </details>
+        <label class="check"><input type="checkbox" id="r-consent" required> Ich habe die Hinweise zum Datenschutz gelesen und bin einverstanden.</label>
+        <p id="r-err" class="error" role="alert" hidden></p>
+        <button class="btn primary" type="submit">Konto anlegen</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="app" hidden>
+    <div id="chpw-forced" class="card" hidden>
+      <h1>Neues Passwort festlegen</h1>
+      <p>Lege ein eigenes Passwort fest. Wurde dein Passwort vom Bandleiter zurückgesetzt, ist das bisherige Passwort das vorläufige, das du bekommen hast.</p>
+      <form id="chpw-form">
+        <label for="c-old">Bisheriges Passwort</label>
+        <input id="c-old" type="password" autocomplete="current-password" required>
+        <label for="c-new">Neues Passwort (mindestens 8 Zeichen)</label>
+        <input id="c-new" type="password" minlength="8" maxlength="100" autocomplete="new-password" required>
+        <p id="c-err" class="error" role="alert" hidden></p>
+        <button class="btn primary" type="submit">Passwort speichern</button>
+        <button class="btn" type="button" id="c-cancel">Abbrechen</button>
+      </form>
+    </div>
+    <div id="main-app">
+    <nav id="nav" class="navtabs" aria-label="Bereiche" hidden></nav>
+    <div id="survey-view" hidden></div>
+    <div id="propose-view" class="card" hidden>
+      <h1>Stück vorschlagen</h1>
+      <p>Schlag dem Bandleiter ein Stück vor, das die Band spielen könnte. Er sieht zu deinem Vorschlag auch deinen Nutzernamen und deine Stimme, damit er nachfragen kann.</p>
+      <form id="propose-form">
+        <label for="p-title">Titel</label>
+        <input id="p-title" required maxlength="120">
+        <label for="p-arr">Arrangeur</label>
+        <input id="p-arr" required maxlength="120">
+        <label for="p-buy">Link zur Kaufseite</label>
+        <input id="p-buy" type="url" required maxlength="400" placeholder="https://…">
+        <label for="p-level">Level (1 = leicht, 6 = sehr schwer)</label>
+        <select id="p-level" required>
+          <option value="">Bitte wählen</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option>
+        </select>
+        <label for="p-pub">Link zur Aufnahme des Verlags (YouTube, optional)</label>
+        <input id="p-pub" type="url" maxlength="200" placeholder="https://www.youtube.com/watch?v=…">
+        <label class="check"><input type="checkbox" id="p-pub-inc"> Die Aufnahme des Verlags ist unvollständig (z. B. nur ein Ausschnitt)</label>
+        <label for="p-alt">Andere Aufnahme (YouTube, optional – falls die Verlagsaufnahme fehlt oder unvollständig ist)</label>
+        <input id="p-alt" type="url" maxlength="200" placeholder="https://www.youtube.com/watch?v=…">
+        <label for="p-msg">Nachricht (optional)</label>
+        <textarea id="p-msg" rows="3" maxlength="600"></textarea>
+        <p id="p-err" class="error" role="alert" hidden></p>
+        <button class="btn primary" type="submit">Vorschlag abschicken</button>
+        <button class="btn" type="button" id="p-cancel">Abbrechen</button>
+      </form>
+    </div>
+    <div id="pieces-view">
+    <div class="card intro">
+      <button id="btn-propose" class="btn small propose-btn" type="button" hidden>Stück vorschlagen</button>
+      <h1>Hör rein und bewerte</h1>
+      <p>Wie gern spielst du das Stück? 1 = gar nicht gern, 10 = sehr gern. Stücke, die du nicht kennst oder nicht bewerten willst, lässt du einfach offen. Deine Auswahl wird sofort gespeichert.</p>
+      <p class="notice ten-note"><b>Bitte nutze die 10 sparsam.</b> Sie gehört nur zu den wenigen Stücken, die du am allerliebsten spielst. Wenn viele die 10 oft vergeben, sagt die Auswertung nichts mehr aus.</p>
+      <p id="ten-warn" class="notice warn" role="status" hidden></p>
+      <p id="progress" class="progress"></p>
+      <label class="check"><input type="checkbox" id="only-open"> Nur Stücke zeigen, die ich noch nicht bewertet habe</label>
+      <label class="check sortrow">Reihenfolge:
+        <select id="sort-by">
+          <option value="list">Wie im Repertoire</option>
+          <option value="az">Alphabetisch (A–Z)</option>
+          <option value="za">Alphabetisch (Z–A)</option>
+          <option value="high">Meine Bewertung, beste zuerst</option>
+          <option value="low">Meine Bewertung, schlechteste zuerst</option>
+          <option value="open">Noch nicht bewertete zuerst</option>
+          <option value="band-high">Beliebtheit in der Band, beste zuerst</option>
+          <option value="band-low">Beliebtheit in der Band, schlechteste zuerst</option>
+        </select>
+      </label>
+    </div>
+    <p id="load-err" class="error" role="alert" hidden></p>
+    <ol id="pieces" class="pieces"></ol>
+    <p id="empty" class="hint" hidden>Im Repertoire stehen noch keine Stücke.</p>
+    </div>
+
+    </div>
+    <div class="card danger-zone">
+      <h2>Mein Konto</h2>
+      <div id="expired-note" class="notice" hidden>
+        <b>Dein Abi-Jahrgang ist abgelaufen.</b> Du kannst weiter bewerten, deine Stimmen zählen in der Auswertung aber nur, wenn der Bandleiter ehemalige Mitglieder einrechnet. Bleibst du in der Band, ändere hier dein Abi-Jahr.
+      </div>
+      <form id="name-form" class="inline-form">
+        <label for="a-name">Nutzername</label>
+        <input id="a-name" required minlength="3" maxlength="20" autocomplete="off">
+        <button class="btn small" type="submit">Name ändern</button>
+      </form>
+      <p id="n-err" class="error" role="alert" hidden></p>
+      <form id="abi-form" class="inline-form">
+        <label for="a-abi">Abi-Jahrgang</label>
+        <input id="a-abi" type="number" inputmode="numeric" min="2000" max="2099" step="1" required autocomplete="off">
+        <button class="btn small" type="submit">Jahr ändern</button>
+      </form>
+      <p id="a-err" class="error" role="alert" hidden></p>
+      <form id="part-form" class="inline-form">
+        <label for="a-part">Deine Stimme</label>
+        <select id="a-part"></select>
+        <button class="btn small" type="submit">Stimme ändern</button>
+      </form>
+      <p id="p-err" class="error" role="alert" hidden></p>
+      <button id="btn-chpw" class="btn small" type="button">Passwort ändern …</button>
+      <p class="small-hint">Wenn du dein Konto löschst, werden dein Name und alle deine Bewertungen gelöscht.</p>
+      <form id="del-form" hidden>
+        <label for="d-pw">Zur Sicherheit: dein Passwort</label>
+        <input id="d-pw" type="password" autocomplete="current-password" required>
+        <p id="d-err" class="error" role="alert" hidden></p>
+        <button class="btn danger" type="submit">Konto endgültig löschen</button>
+      </form>
+      <button id="btn-del" class="btn small danger" type="button">Konto löschen …</button>
+    </div>
+  </section>
+</main>
+<p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+<script src="/app.js"></script>
+</body>
+</html>
